@@ -1,0 +1,23 @@
+# AI-Based Face Recognition Attendance System
+# Python 3.10-3.11 compatible
+
+# Core AI & Computer Vision
+opencv-python>=4.8.0
+deepface>=0.0.79
+tensorflow>=2.13.0
+tf-keras>=2.13.0
+numpy>=1.24.0,<2.0.0
+scikit-learn>=1.3.0
+
+# Data & Database
+pandas>=2.0.0
+
+# Web Framework (Flask)
+flask>=3.0.0
+flask-cors>=4.0.0
+
+# Anti-spoof: Blink detection (facial landmarks)
+mediapipe>=0.10.0
+
+# Utilities
+python-dotenv>=1.0.0
