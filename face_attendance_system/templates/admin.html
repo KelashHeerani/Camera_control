@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin — Face Attendance</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0c0f14;
+            --bg-card: #151a23;
+            --card-border: #252d3a;
+            --text: #f0f2f5;
+            --text-soft: #9ca3af;
+            --accent: #f97316;
+            --accent-soft: rgba(249, 115, 22, 0.15);
+            --secondary: #22d3ee;
+            --success: #34d399;
+            --error: #f87171;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg);
+            background-image: radial-gradient(ellipse 80% 40% at 50% -10%, rgba(249, 115, 22, 0.06), transparent);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 1.25rem;
+        }
+        .container { max-width: 980px; margin: 0 auto; }
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--card-border);
+        }
+        header h1 { font-size: clamp(1.2rem, 3vw, 1.5rem); font-weight: 700; }
+        .header-actions { display: flex; align-items: center; gap: 0.75rem; }
+        .btn {
+            padding: 0.55rem 1.1rem;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: transform 0.1s, filter 0.15s;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #ea580c);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(249, 115, 22, 0.25);
+        }
+        .btn-primary:hover { filter: brightness(1.08); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-ghost {
+            background: var(--bg-card);
+            color: var(--text);
+            border: 1px solid var(--card-border);
+        }
+        .btn-ghost:hover { border-color: var(--secondary); color: var(--secondary); }
+        .btn-danger {
+            background: var(--error);
+            color: #fff;
+            padding: 0.4rem 0.85rem;
+            font-size: 0.85rem;
+        }
+        .btn-danger:hover { filter: brightness(1.1); }
+        .btn-secondary {
+            background: var(--secondary);
+            color: #fff;
+            padding: 0.4rem 0.85rem;
+            font-size: 0.85rem;
+        }
+        .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+        .tab {
+            padding: 0.65rem 1.15rem;
+            background: var(--bg-card);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tab:hover { border-color: var(--accent); color: var(--accent); }
+        .tab.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .panel { display: none; }
+        .panel.active { display: block; animation: fade 0.25s ease; }
+        @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+        .panel-inner {
+            background: var(--bg-card);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 1.5rem;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+        .panel h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text);
+        }
+        .form-group { margin-bottom: 0.9rem; }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-soft);
+        }
+        input[type="text"] {
+            width: 100%;
+            max-width: 340px;
+            padding: 0.7rem 1rem;
+            font-family: inherit;
+            font-size: 0.95rem;
+            background: var(--bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            color: var(--text);
+        }
+        input:focus { outline: none; border-color: var(--accent); }
+        .video-wrap {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            aspect-ratio: 4/3;
+            background: #000;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+            border: 1px solid var(--card-border);
+        }
+        .video-wrap video, .video-wrap canvas { width: 100%; height: 100%; object-fit: cover; }
+        .video-wrap canvas { display: none; }
+        .overlay {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            padding: 10px 14px;
+            background: rgba(0,0,0,0.75);
+            border-radius: 10px;
+            font-size: 0.85rem;
+            color: var(--success);
+        }
+        .overlay.error { color: var(--error); }
+        .overlay.warn { color: #fbbf24; }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--bg);
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 0.75rem 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), #ea580c);
+            transition: width 0.3s ease;
+        }
+        .capture-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        .capture-thumb {
+            width: 100%;
+            aspect-ratio: 1;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid var(--card-border);
+        }
+        .capture-thumb.valid { border-color: var(--success); }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td {
+            padding: 0.7rem 0.9rem;
+            text-align: left;
+            border-bottom: 1px solid var(--card-border);
+        }
+        th { color: var(--text-soft); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+        tr:hover td { background: rgba(255,255,255,0.02); }
+        .empty {
+            color: var(--text-soft);
+            padding: 2rem;
+            text-align: center;
+            font-size: 0.95rem;
+        }
+        .scroll-table { overflow-x: auto; border-radius: 12px; }
+        .export-desc {
+            color: var(--text-soft);
+            font-size: 0.9rem;
+            margin-bottom: 1.25rem;
+            line-height: 1.5;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .stat-card {
+            background: var(--bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            text-align: center;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            animation: floatIn 0.6s ease backwards;
+        }
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; }
+        .stat-card:nth-child(4) { animation-delay: 0.4s; }
+        .stat-card:hover {
+            transform: translateY(-8px) rotateX(5deg);
+            box-shadow: 0 12px 30px rgba(249, 115, 22, 0.3);
+        }
+        @keyframes floatIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px) rotateX(-20deg);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) rotateX(0);
+            }
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 0.25rem;
+            background: linear-gradient(135deg, var(--accent), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-soft);
+        }
+        .panel-inner {
+            transform-style: preserve-3d;
+            animation: slideIn 0.4s ease;
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px) rotateY(-5deg);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0) rotateY(0);
+            }
+        }
+        .btn {
+            transform-style: preserve-3d;
+            position: relative;
+        }
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: inherit;
+            border-radius: inherit;
+            transform: translateZ(-5px);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .btn:hover::before {
+            opacity: 0.3;
+        }
+        .btn-primary {
+            box-shadow: 0 4px 14px rgba(249, 115, 22, 0.25), 0 0 0 0 rgba(249, 115, 22, 0.4);
+            animation: glow 2s ease-in-out infinite;
+        }
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 4px 14px rgba(249, 115, 22, 0.25), 0 0 0 0 rgba(249, 115, 22, 0.4); }
+            50% { box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4), 0 0 20px 5px rgba(249, 115, 22, 0.2); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Admin — Face Attendance</h1>
+            <div class="header-actions">
+                <a href="/" class="btn btn-ghost">Home</a>
+                <button type="button" class="btn btn-ghost" id="btn-logout">Log out</button>
+            </div>
+        </header>
+        <div class="tabs">
+            <button type="button" class="tab active" data-panel="sessions">Sessions</button>
+            <button type="button" class="tab" data-panel="users">Manage users</button>
+            <button type="button" class="tab" data-panel="analytics">Analytics</button>
+            <button type="button" class="tab" data-panel="logs">Attendance logs</button>
+            <button type="button" class="tab" data-panel="export">Export</button>
+        </div>
+
+        <div id="panel-sessions" class="panel active">
+            <div class="panel-inner">
+                <h2>Session Management</h2>
+                <div id="active-session-display" style="margin-bottom: 1rem; padding: 1rem; background: var(--bg); border-radius: 10px; border: 1px solid var(--card-border);">
+                    <div class="empty">Loading session status...</div>
+                </div>
+                <div class="form-group">
+                    <label for="session-class-name">Class Name</label>
+                    <input type="text" id="session-class-name" placeholder="e.g., DBMS Class, AI Lab">
+                </div>
+                <div class="form-group">
+                    <label for="session-instructor">Instructor (optional)</label>
+                    <input type="text" id="session-instructor" placeholder="Instructor name">
+                </div>
+                <button type="button" class="btn btn-primary" id="btn-start-session">Start Session</button>
+                <button type="button" class="btn btn-danger" id="btn-end-session" disabled>End Session</button>
+            </div>
+        </div>
+
+        <div id="panel-users" class="panel">
+            <div class="panel-inner">
+                <h2>Add user (real-time capture)</h2>
+                <p style="color: var(--text-soft); font-size: 0.9rem; margin-bottom: 1rem;">Capture 15–20 face samples for accurate recognition. Ensure good lighting and clear face visibility.</p>
+                <div class="form-group">
+                    <label for="new-name">Full name</label>
+                    <input type="text" id="new-name" placeholder="Enter full name">
+                </div>
+                <div class="video-wrap">
+                    <video id="register-video" autoplay playsinline></video>
+                    <canvas id="register-canvas" style="display:none;"></canvas>
+                    <div id="register-overlay" class="overlay warn">Tap “Start camera” to begin</div>
+                </div>
+                <div class="progress-bar" id="progress-bar" style="display:none;">
+                    <div class="progress-fill" id="progress-fill" style="width: 0%;"></div>
+                </div>
+                <div style="margin-bottom: 0.75rem;">
+                    <button type="button" class="btn btn-primary" id="btn-start-camera">Start camera</button>
+                    <button type="button" class="btn btn-ghost" id="btn-stop-camera" disabled>Stop camera</button>
+                </div>
+                <div class="capture-grid" id="capture-grid"></div>
+                <button type="button" class="btn btn-primary" id="btn-register-user" disabled>Register user</button>
+            </div>
+            <div class="panel-inner">
+                <h2>Registered users</h2>
+                <div id="users-list" class="scroll-table">
+                    <div class="empty">Loading…</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="panel-analytics" class="panel">
+            <div class="panel-inner">
+                <h2>Attendance analytics</h2>
+                <div id="analytics-content">
+                    <div class="empty">Loading…</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="panel-logs" class="panel">
+            <div class="panel-inner">
+                <h2>Attendance logs</h2>
+                <div id="logs-list" class="scroll-table">
+                    <div class="empty">Loading…</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="panel-export" class="panel">
+            <div class="panel-inner">
+                <h2>Export attendance</h2>
+                <p class="export-desc">Download all attendance records as a CSV file. Files are also saved in the attendance_logs folder.</p>
+                <a href="/api/attendance/export" class="btn btn-primary" download>Download CSV</a>
+            </div>
+        </div>
+    </div>
+    <script>
+        const API = '/api';
+        let registerStream = null;
+        let captureInterval = null;
+        let capturedImages = [];
+        let minImages = 15;
+        let maxImages = 20;
+
+        async function checkAuth() {
+            const r = await fetch(API + '/auth/me', { credentials: 'include' });
+            if (r.status === 401) { window.location.href = '/admin/login'; return false; }
+            return true;
+        }
+
+        document.getElementById('btn-logout').addEventListener('click', async () => {
+            await fetch(API + '/auth/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = '/admin/login';
+        });
+
+        document.querySelectorAll('.tab').forEach(t => {
+            t.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+                document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+                t.classList.add('active');
+                document.getElementById('panel-' + t.dataset.panel).classList.add('active');
+                if (t.dataset.panel === 'logs') loadLogs();
+                if (t.dataset.panel === 'users') loadUsers();
+                if (t.dataset.panel === 'analytics') loadAnalytics();
+                if (t.dataset.panel === 'sessions') loadActiveSession();
+            });
+        });
+
+        async function loadActiveSession() {
+            const r = await fetch(API + '/sessions/active', { credentials: 'include' });
+            const data = await r.json();
+            const el = document.getElementById('active-session-display');
+            const btnStart = document.getElementById('btn-start-session');
+            const btnEnd = document.getElementById('btn-end-session');
+            
+            if (data.success && data.session) {
+                const s = data.session;
+                const startTime = new Date(s.start_time);
+                const duration = Math.floor((Date.now() - startTime.getTime()) / 1000 / 60);
+                el.innerHTML = `<div style="color: var(--success); font-weight: 600; margin-bottom: 0.5rem;">✓ Active Session</div>
+                    <div><strong>Class:</strong> ${escapeHtml(s.class_name)}</div>
+                    <div><strong>Started:</strong> ${startTime.toLocaleString()}</div>
+                    <div><strong>Duration:</strong> ${duration} minutes</div>`;
+                btnStart.disabled = true;
+                btnEnd.disabled = false;
+            } else {
+                el.innerHTML = '<div style="color: var(--text-soft);">No active session</div>';
+                btnStart.disabled = false;
+                btnEnd.disabled = true;
+            }
+        }
+
+        document.getElementById('btn-start-session').addEventListener('click', async () => {
+            const className = document.getElementById('session-class-name').value.trim();
+            const instructor = document.getElementById('session-instructor').value.trim();
+            if (!className) { alert('Enter class name'); return; }
+            
+            const r = await fetch(API + '/sessions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ class_name: className, instructor: instructor || null })
+            });
+            const data = await r.json();
+            if (data.success) {
+                alert('Session started: ' + data.message);
+                document.getElementById('session-class-name').value = '';
+                document.getElementById('session-instructor').value = '';
+                loadActiveSession();
+            } else {
+                alert('Error: ' + (data.message || 'Failed'));
+            }
+        });
+
+        document.getElementById('btn-end-session').addEventListener('click', async () => {
+            const r = await fetch(API + '/sessions/active', { credentials: 'include' });
+            const data = await r.json();
+            if (!data.success || !data.session) { alert('No active session'); return; }
+            
+            if (!confirm('End session "' + data.session.class_name + '" and mark absentees?')) return;
+            
+            const r2 = await fetch(API + '/sessions/' + data.session.session_id + '/end', {
+                method: 'POST',
+                credentials: 'include'
+            });
+            const data2 = await r2.json();
+            if (data2.success) {
+                alert('Session ended. Absentees marked.');
+                loadActiveSession();
+            } else {
+                alert('Error: ' + (data2.message || 'Failed'));
+            }
+        });
+
+        function escapeHtml(s) {
+            const d = document.createElement('div');
+            d.textContent = s;
+            return d.innerHTML;
+        }
+
+        function setOverlay(text, type) {
+            const el = document.getElementById('register-overlay');
+            el.textContent = text;
+            el.className = 'overlay' + (type ? ' ' + type : '');
+        }
+
+        function updateProgress(count) {
+            const pct = Math.min(100, (count / maxImages) * 100);
+            document.getElementById('progress-bar').style.display = 'block';
+            document.getElementById('progress-fill').style.width = pct + '%';
+            setOverlay(`Captured ${count}/${maxImages}`, count >= minImages ? '' : 'warn');
+        }
+
+        document.getElementById('btn-start-camera').addEventListener('click', async () => {
+            if (registerStream) return;
+            try {
+                registerStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } });
+                document.getElementById('register-video').srcObject = registerStream;
+                document.getElementById('btn-stop-camera').disabled = false;
+                setOverlay('Position face in frame', '');
+                captureInterval = setInterval(captureFrame, 300);
+            } catch (e) {
+                setOverlay('Camera permission denied', 'error');
+            }
+        });
+
+        document.getElementById('btn-stop-camera').addEventListener('click', () => {
+            if (captureInterval) clearInterval(captureInterval);
+            if (registerStream) { registerStream.getTracks().forEach(t => t.stop()); registerStream = null; }
+            document.getElementById('btn-stop-camera').disabled = true;
+            setOverlay('Stopped', 'warn');
+        });
+
+        async function captureFrame() {
+            const video = document.getElementById('register-video');
+            const canvas = document.getElementById('register-canvas');
+            if (video.readyState !== 4 || capturedImages.length >= maxImages) return;
+            
+            const ctx = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            
+            const r = await fetch(API + '/register/validate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ image: dataUrl })
+            });
+            const data = await r.json();
+            
+            if (data.valid) {
+                capturedImages.push(dataUrl);
+                const grid = document.getElementById('capture-grid');
+                const thumb = document.createElement('img');
+                thumb.src = dataUrl;
+                thumb.className = 'capture-thumb valid';
+                grid.appendChild(thumb);
+                updateProgress(capturedImages.length);
+                document.getElementById('btn-register-user').disabled = capturedImages.length < minImages;
+            }
+        }
+
+        document.getElementById('btn-register-user').addEventListener('click', async () => {
+            const name = document.getElementById('new-name').value.trim();
+            if (!name) { alert('Enter a name'); return; }
+            if (capturedImages.length < minImages) { alert(`Need at least ${minImages} valid images`); return; }
+            
+            const btn = document.getElementById('btn-register-user');
+            btn.disabled = true;
+            btn.textContent = 'Registering...';
+            
+            const r = await fetch(API + '/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ name, images: capturedImages })
+            });
+            const data = await r.json();
+            
+            if (data.success) {
+                alert('User registered: ' + data.message);
+                document.getElementById('new-name').value = '';
+                capturedImages = [];
+                document.getElementById('capture-grid').innerHTML = '';
+                document.getElementById('progress-bar').style.display = 'none';
+                if (captureInterval) clearInterval(captureInterval);
+                if (registerStream) { registerStream.getTracks().forEach(t => t.stop()); registerStream = null; }
+                document.getElementById('btn-stop-camera').disabled = true;
+                setOverlay('Tap “Start camera” to begin', 'warn');
+                loadUsers();
+            } else {
+                alert('Error: ' + (data.message || 'Failed'));
+            }
+            btn.disabled = true;
+            btn.textContent = 'Register user';
+        });
+
+        async function loadUsers() {
+            const r = await fetch(API + '/users', { credentials: 'include' });
+            if (r.status === 401) { window.location.href = '/admin/login'; return; }
+            const users = await r.json();
+            const el = document.getElementById('users-list');
+            if (users.length === 0) { el.innerHTML = '<div class="empty">No users registered yet.</div>'; return; }
+            el.innerHTML = '<table><thead><tr><th>ID</th><th>Name</th><th></th></tr></thead><tbody>' +
+                users.map(u => `<tr><td>${escapeHtml(u.user_id)}</td><td>${escapeHtml(u.name)}</td><td><button class="btn btn-secondary" type="button" data-uid="${escapeHtml(u.user_id)}" data-name="${escapeHtml(u.name)}">History</button> <button class="btn btn-danger" type="button" data-uid="${escapeHtml(u.user_id)}">Remove</button></td></tr>`).join('') +
+                '</tbody></table>';
+            el.querySelectorAll('button[data-uid]').forEach(b => {
+                if (b.classList.contains('btn-danger')) {
+                    b.addEventListener('click', () => deleteUser(b.dataset.uid));
+                } else {
+                    b.addEventListener('click', () => showUserHistory(b.dataset.uid, b.dataset.name));
+                }
+            });
+        }
+
+        async function deleteUser(uid) {
+            if (!confirm('Remove user “‘ + uid +’”?')) return;
+            const r = await fetch(API + '/users/' + encodeURIComponent(uid), { method: 'DELETE', credentials: 'include' });
+            const data = await r.json();
+            alert(data.success ? 'User removed.' : (data.message || 'Failed.'));
+            loadUsers();
+        }
+
+        async function showUserHistory(uid, name) {
+            const r = await fetch(API + '/users/' + encodeURIComponent(uid) + '/attendance', { credentials: 'include' });
+            if (r.status === 401) { window.location.href = '/admin/login'; return; }
+            const logs = await r.json();
+            const msg = logs.length === 0 ? `No attendance records for ${name}.` : `${name} has ${logs.length} attendance record(s).\n\n` + logs.slice(0, 10).map(l => `${l.timestamp} - ${l.at_office ? 'On site' : 'Off site'}`).join('\n');
+            alert(msg);
+        }
+
+        async function loadLogs() {
+            const r = await fetch(API + '/attendance?limit=100', { credentials: 'include' });
+            if (r.status === 401) { window.location.href = '/admin/login'; return; }
+            const logs = await r.json();
+            const el = document.getElementById('logs-list');
+            if (logs.length === 0) { el.innerHTML = '<div class="empty">No attendance logs yet.</div>'; return; }
+            el.innerHTML = '<table><thead><tr><th>Name</th><th>User ID</th><th>Time</th><th>On site</th></tr></thead><tbody>' +
+                logs.map(l => `<tr><td>${escapeHtml(l.name)}</td><td>${escapeHtml(l.user_id)}</td><td>${escapeHtml(l.timestamp)}</td><td>${l.at_office ? 'Yes' : 'No'}</td></tr>`).join('') +
+                '</tbody></table>';
+        }
+
+        async function loadAnalytics() {
+            const r = await fetch(API + '/analytics', { credentials: 'include' });
+            if (r.status === 401) { window.location.href = '/admin/login'; return; }
+            const stats = await r.json();
+            const el = document.getElementById('analytics-content');
+            const riskColor = stats.attendance_percentage < 75 ? 'var(--error)' : 'var(--success)';
+            el.innerHTML = `<div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value">${stats.total_users}</div>
+                    <div class="stat-label">Total Users</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" style="color: var(--success);">${stats.present_today}</div>
+                    <div class="stat-label">Present Today</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" style="color: var(--error);">${stats.absent_today}</div>
+                    <div class="stat-label">Absent Today</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" style="color: ${riskColor};">${stats.attendance_percentage}%</div>
+                    <div class="stat-label">Attendance Rate</div>
+                    ${stats.attendance_percentage < 75 ? '<div style="color: var(--error); font-size: 0.75rem; margin-top: 0.5rem;">⚠ Low Attendance</div>' : ''}
+                </div>
+            </div>`;
+        }
+
+        // Poll for active session updates
+        setInterval(loadActiveSession, 30000); // Every 30 seconds
+
+        (async () => {
+            if (!await checkAuth()) return;
+            loadUsers();
+            loadActiveSession();
+        })();
+    </script>
+</body>
+</html>

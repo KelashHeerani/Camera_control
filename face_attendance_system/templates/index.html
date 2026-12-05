@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Attendance — Welcome</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0c0f14;
+            --bg-card: #151a23;
+            --card-border: #252d3a;
+            --text: #f0f2f5;
+            --text-soft: #9ca3af;
+            --accent: #f97316;
+            --accent-hover: #ea580c;
+            --accent-glow: rgba(249, 115, 22, 0.25);
+            --secondary: #22d3ee;
+            --success: #34d399;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            background: var(--bg);
+            background-image: radial-gradient(ellipse 100% 80% at 50% -30%, rgba(249, 115, 22, 0.08), transparent 50%),
+                              radial-gradient(ellipse 60% 50% at 80% 50%, rgba(34, 211, 238, 0.05), transparent);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: clamp(2rem, 6vw, 3.5rem);
+            max-width: 440px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 24px 48px rgba(0,0,0,0.35);
+            animation: cardIn 0.5s ease-out;
+        }
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .logo {
+            font-size: 1.85rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.4rem;
+            background: linear-gradient(135deg, var(--text) 0%, var(--text-soft) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .tagline {
+            color: var(--text-soft);
+            font-size: 0.95rem;
+            margin-bottom: 2rem;
+            line-height: 1.5;
+        }
+        .actions { display: flex; flex-direction: column; gap: 0.85rem; }
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 1rem 1.5rem;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+            transition: transform 0.15s, box-shadow 0.2s, background 0.2s;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-user {
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            color: #fff;
+            box-shadow: 0 8px 24px var(--accent-glow);
+        }
+        .btn-user:hover {
+            box-shadow: 0 12px 32px var(--accent-glow);
+            background: linear-gradient(135deg, var(--accent-hover), #c2410c);
+        }
+        .btn-admin {
+            background: transparent;
+            color: var(--text);
+            border: 2px solid var(--card-border);
+        }
+        .btn-admin:hover {
+            border-color: var(--secondary);
+            color: var(--secondary);
+            background: rgba(34, 211, 238, 0.06);
+        }
+        .hint {
+            margin-top: 1.5rem;
+            font-size: 0.8rem;
+            color: var(--text-soft);
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1 class="logo">Face Attendance</h1>
+        <p class="tagline">Secure, location-based attendance with face recognition</p>
+        <div class="actions">
+            <a href="/user" class="btn btn-user">Mark attendance</a>
+            <a href="/admin" class="btn btn-admin">Admin portal</a>
+        </div>
+        <p class="hint">Users: scan your face to mark attendance. Admins: manage users and view logs.</p>
+    </div>
+</body>
+</html>

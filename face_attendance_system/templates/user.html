@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mark attendance — Face Attendance</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0c0f14;
+            --surface: #151a23;
+            --border: #252d3a;
+            --text: #f0f2f5;
+            --muted: #9ca3af;
+            --accent: #f97316;
+            --success: #34d399;
+            --error: #f87171;
+            --warn: #fbbf24;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg);
+            background-image: radial-gradient(ellipse 80% 40% at 50% -10%, rgba(249, 115, 22, 0.06), transparent);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 1.25rem;
+        }
+        .container { max-width: 640px; margin: 0 auto; }
+        .back { margin-bottom: 1rem; }
+        .back a { color: var(--muted); text-decoration: none; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.35rem; }
+        .back a:hover { color: var(--accent); }
+        h1 { font-size: clamp(1.25rem, 4vw, 1.5rem); margin-bottom: 0.35rem; }
+        .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.25rem; }
+        .video-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4/3;
+            background: #000;
+            border-radius: 18px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+        .video-wrap video, .video-wrap canvas { width: 100%; height: 100%; object-fit: cover; }
+        .video-wrap canvas { display: none; }
+        .overlay {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            padding: 10px 14px;
+            background: rgba(0,0,0,0.75);
+            border-radius: 10px;
+            font-size: 0.85rem;
+            color: var(--success);
+        }
+        .overlay.error { color: var(--error); }
+        .overlay.warn { color: var(--warn); }
+        .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+        .btn {
+            padding: 0.75rem 1.25rem;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn:active:not(:disabled) { transform: scale(0.98); }
+        .btn-primary { background: linear-gradient(135deg, var(--accent), #ea580c); color: #fff; box-shadow: 0 4px 14px rgba(249, 115, 22, 0.25); }
+        .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+        .btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+        .result {
+            padding: 1rem 1.25rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-align: center;
+            display: none;
+        }
+        .result.show { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .result.present { background: rgba(0,186,124,0.2); color: var(--success); }
+        .result.invalid { background: rgba(244,33,46,0.2); color: var(--error); }
+        .result.info { background: rgba(249, 115, 22, 0.15); color: var(--accent); }
+        .result.pending { background: rgba(255,173,31,0.2); color: var(--warn); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="back"><a href="/">← Back to home</a></div>
+        <h1>Mark attendance</h1>
+        <p class="sub">Allow camera and location, then look at the camera. Photos are not accepted.</p>
+        <div class="video-wrap">
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas"></canvas>
+            <div id="overlay" class="overlay warn">Tap “Start camera” to begin</div>
+        </div>
+        <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-start">Start camera</button>
+            <button type="button" class="btn btn-ghost" id="btn-stop" disabled>Stop camera</button>
+        </div>
+        <div id="result" class="result"></div>
+    </div>
+    <script>
+        const API = '/api';
+        let stream = null;
+        let interval = null;
+        let inFlight = false;
+        let sessionId = 'web_' + Date.now();
+        let currentLocation = null;
+
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const overlay = document.getElementById('overlay');
+        const resultEl = document.getElementById('result');
+
+        function setOverlay(text, type) {
+            overlay.textContent = text;
+            overlay.className = 'overlay' + (type ? ' ' + type : '');
+        }
+
+        function setResult(text, type) {
+            resultEl.textContent = text;
+            resultEl.className = 'result show ' + (type || '');
+        }
+
+        function locErrorMsg(e) {
+            if (!e) return 'Location required.';
+            if (e.code === 1) return 'Location permission denied. Allow location to mark attendance.';
+            if (e.code === 2) return 'Location unavailable.';
+            if (e.code === 3) return 'Location timed out. Try again.';
+            return e.message || 'Location error';
+        }
+
+        function getLocation() {
+            return new Promise((resolve) => {
+                if (currentLocation) { resolve(currentLocation); return; }
+                if (!navigator.geolocation) { resolve(null); return; }
+                navigator.geolocation.getCurrentPosition(
+                    (p) => {
+                        currentLocation = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy };
+                        resolve(currentLocation);
+                    },
+                    (e) => { resolve({ error: e }); },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+                );
+            });
+        }
+
+        document.getElementById('btn-start').addEventListener('click', async () => {
+            if (stream) return;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user' } });
+                video.srcObject = stream;
+                document.getElementById('btn-stop').disabled = false;
+                setOverlay('Camera on — positioning face…');
+                interval = setInterval(captureAndRecognize, 500);
+            } catch (e) {
+                const msg = e.name === 'NotAllowedError' ? 'Camera permission denied. Please allow camera access.' : (e.message || 'Camera error');
+                setOverlay(msg, 'error');
+                setResult(msg, 'invalid');
+            }
+        });
+
+        document.getElementById('btn-stop').addEventListener('click', () => {
+            if (interval) clearInterval(interval);
+            if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+            document.getElementById('btn-stop').disabled = true;
+            setOverlay('Stopped. Tap “Start camera” to begin', 'warn');
+        });
+
+        async function captureAndRecognize() {
+            if (video.readyState !== 4 || inFlight) return;
+            const loc = await getLocation();
+            if (!loc || loc.error) {
+                setOverlay(locErrorMsg(loc && loc.error), 'error');
+                setResult(locErrorMsg(loc && loc.error), 'invalid');
+                return;
+            }
+            inFlight = true;
+            const ctx = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            try {
+                const res = await fetch(API + '/recognize', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        image: dataUrl,
+                        session_id: sessionId,
+                        location: { lat: loc.lat, lng: loc.lng, accuracy: loc.accuracy }
+                    })
+                });
+                const data = await res.json();
+                
+                // Handle multi-face recognition
+                if (data.status === 'multi_face') {
+                    const faces = data.faces || [];
+                    const names = faces.map(f => `${f.name} (${f.similarity}%)`).join(', ');
+                    setOverlay(`Detected ${faces.length} person(s)`, '');
+                    setResult(`Recognized: ${names}`, 'present');
+                    return;
+                }
+                
+                // Handle verifying status (multi-frame analysis)
+                if (data.status === 'verifying') {
+                    setOverlay(data.display || 'Verifying...', 'pending');
+                    setResult(`${data.name} (${data.similarity}%) - ${data.display}`, 'pending');
+                    return;
+                }
+                
+                // Build display message with confidence score if available
+                let displayMsg = data.display || data.message || 'Processing…';
+                if (data.similarity !== undefined && !displayMsg.includes(data.similarity + '%')) {
+                    // Add confidence if not already in message
+                    displayMsg = displayMsg.replace(/(Present:|Recognized:)\s*([^(]+)/, `$1 $2 (${data.similarity}%)`);
+                }
+                
+                setOverlay(displayMsg);
+                const err = data.status === 'invalid' || data.status === 'no_face' || data.status === 'error';
+                if (err) setOverlay(displayMsg, 'error');
+                const resultType = data.status === 'present' ? (data.already_today ? 'info' : 'present') : data.status === 'liveness_wait' ? 'pending' : err ? 'invalid' : 'pending';
+                setResult(displayMsg, resultType);
+            } catch (e) {
+                setOverlay('Error: ' + e.message, 'error');
+                setResult('Error: ' + e.message, 'invalid');
+            }
+            inFlight = false;
+        }
+    </script>
+</body>
+</html>

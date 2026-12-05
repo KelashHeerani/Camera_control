@@ -1,0 +1,12 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# private data: change these to match your folder and file names
+dataset/
+images/
+attendance*.csv
+*.db
+*.pkl
